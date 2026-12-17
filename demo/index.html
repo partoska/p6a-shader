@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  p6a-shader browser demo and check: runs scripts through the sandboxed
+  preview frame (frame.html), the way an app would. `npm run demo`.
+-->
+<meta charset="utf-8" />
+<title>p6a-shader demo</title>
+<link rel="stylesheet" href="/demo/demo.css" />
+<h1>p6a-shader: browser previews through a sandboxed frame</h1>
+<p id="status">Running…</p>
+<div id="grid"></div>
+<iframe id="frame" sandbox="allow-scripts" src="/demo/frame.html"></iframe>
+<script type="module">
+  import { runDemo } from "/demo/app.mjs";
+
+  const frame = document.getElementById("frame");
+  const ready = new Promise((resolve) => {
+    window.addEventListener("message", function once(e) {
+      if (e.source === frame.contentWindow && e.data?.ready) {
+        window.removeEventListener("message", once);
+        resolve();
+      }
+    });
+  });
+
+  let next = 0;
+  const pending = new Map();
+  window.addEventListener("message", (e) => {
+    if (e.source !== frame.contentWindow || e.data?.id === undefined) return;
+    pending.get(e.data.id)?.(e.data);
+    pending.delete(e.data.id);
+  });
+  const render = (job) =>
+    new Promise((resolve) => {
+      const id = next++;
+      pending.set(id, resolve);
+      frame.contentWindow.postMessage({ id, job }, "*");
+    });
+
+  await ready;
+  await runDemo(render);
+</script>

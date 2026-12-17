@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+out/
+pack/
+*.tgz
+
+# Logs and coverage
+*.log
+npm-debug.log*
+coverage/
+
+# Local settings: editors, agents, environment
+.claude/
+.vscode/
+.idea/
+.env
+.env.*
+
+# Operating systems
+.DS_Store
+Thumbs.db

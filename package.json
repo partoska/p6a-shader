@@ -1,0 +1,108 @@
+{
+  "name": "@partoska/p6a-shader",
+  "version": "0.2.0",
+  "description": "Render TypeScript and JavaScript photo effects in Node.js with a sandboxed script API, a CLI and batch processing.",
+  "license": "MIT",
+  "author": "Partoska Laboratory <ask@partoska.com> (https://lab.partoska.com)",
+  "homepage": "https://www.partoska.com/en/features/photo-looks",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/partoska/p6a-shader.git"
+  },
+  "bugs": {
+    "url": "https://github.com/partoska/p6a-shader/issues"
+  },
+  "keywords": [
+    "partoska",
+    "image",
+    "photo",
+    "filter",
+    "shader",
+    "sandbox",
+    "canvas"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "p6a-shader": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/types/node/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/types/node/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "./check": {
+      "import": {
+        "types": "./dist/check.d.mts",
+        "default": "./dist/check.mjs"
+      },
+      "require": {
+        "types": "./dist/types/core/check.d.ts",
+        "default": "./dist/check.js"
+      }
+    },
+    "./v1": {
+      "types": "./types/v1.d.ts",
+      "default": "./dist/v1.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/index.*",
+    "dist/check.*",
+    "dist/cli.js",
+    "dist/renderer.js",
+    "dist/v*.mjs",
+    "dist/types/node/",
+    "dist/types/api/index.d.ts",
+    "dist/types/core/",
+    "presets/",
+    "types/v1.d.ts",
+    "README.md",
+    "SCRIPT_API.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "npm run clean && webpack --mode production && chmod +x dist/cli.js && tsc -p tsconfig.build.json && node packages/browser/build.mjs",
+    "pack:all": "npm run build && mkdir -p pack && npm pack --pack-destination pack . ./dist/browser-package",
+    "demo": "npm run build && node demo/serve.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p types/tsconfig.json --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test": "npm run build && node --no-node-snapshot --test --test-concurrency=1 'test/*.test.mts'",
+    "test:package": "npm run build && node --test test/package/*.test.mts",
+    "test:large": "npm run build && node --no-node-snapshot --test --test-concurrency=1 test/large/*.test.mts",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && node --no-node-snapshot --test --test-concurrency=1 test/large/*.test.mts && node --test test/package/*.test.mts"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "acorn": "8.19.2",
+    "exif-reader": "2.0.3",
+    "isolated-vm": "7.0.3",
+    "sharp": "0.35.6",
+    "sucrase": "3.35.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
+    "dejavu-fonts-ttf": "2.37.3",
+    "esbuild-loader": "4.5.0",
+    "typescript": "7.0.2",
+    "webpack": "5.113.0",
+    "webpack-cli": "7.3.3",
+    "webpack-node-externals": "3.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

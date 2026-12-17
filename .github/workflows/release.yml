@@ -1,0 +1,200 @@
+#
+# p6a-shader - Runs image scripts (shaders) on photos in a sandbox.
+# Copyright (C) 2026 Fabrika Charvat s.r.o.
+# Developed by Partoska Laboratory team, <https://lab.partoska.com>
+#
+# This source code is licensed under the MIT license found in the
+# LICENSE file in the root directory of this source tree.
+#
+
+name: Release
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  check-version:
+    # Releases come from the public repository only: the npm package's
+    # repository and provenance point there.
+    if: github.repository == 'partoska/p6a-shader'
+    runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Verify tag matches package version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION=${GITHUB_REF_NAME#v}
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          LOCK_VERSION=$(node -p "require('./package-lock.json').version")
+          LOCK_ROOT_VERSION=$(node -p "require('./package-lock.json').packages[''].version")
+          echo "tag=${VERSION} package=${PKG_VERSION} lock=${LOCK_VERSION}/${LOCK_ROOT_VERSION}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag ${GITHUB_REF_NAME} is not v<x.y.z>"
+            exit 1
+          fi
+          if [ "$VERSION" != "$PKG_VERSION" ] || [ "$VERSION" != "$LOCK_VERSION" ] || [ "$VERSION" != "$LOCK_ROOT_VERSION" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match package.json (${PKG_VERSION}) / package-lock.json (${LOCK_VERSION}/${LOCK_ROOT_VERSION})"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+  test:
+    needs: [check-version]
+    name: test (${{ matrix.os }})
+    strategy:
+      matrix:
+        os:
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint and format
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+      # Every example on a 48 MP photo, with no fonts registered.
+      - name: Test large photos
+        run: node --no-node-snapshot --test --test-concurrency=1 test/large/*.test.mts
+  # Test the exact two tarballs attached to the release and shipped to npm.
+  package:
+    needs: [check-version]
+    runs-on: ubuntu-26.04
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build and pack both packages
+        run: npm run pack:all
+      - name: Test the build
+        run: node --no-node-snapshot --test --test-concurrency=1 'test/*.test.mts'
+      - name: Test the installed packages
+        run: node --test test/package/*.test.mts
+        env:
+          P6A_TARBALL: pack/partoska-p6a-shader-${{ env.VERSION }}.tgz
+          P6A_BROWSER_TARBALL: pack/partoska-p6a-shader-browser-${{ env.VERSION }}.tgz
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm_packages
+          if-no-files-found: error
+          path: |
+            pack/partoska-p6a-shader-${{ env.VERSION }}.tgz
+            pack/partoska-p6a-shader-browser-${{ env.VERSION }}.tgz
+  package-skill:
+    needs: [check-version]
+    runs-on: ubuntu-26.04
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Package skill
+        run: |
+          set -euo pipefail
+          if ! grep -qx 'name: p6a-shader' skills/p6a-shader/SKILL.md; then
+            echo "::error::skills/p6a-shader/SKILL.md does not declare the p6a-shader skill"
+            exit 1
+          fi
+          # The archive holds the skill folder itself (p6a-shader/SKILL.md,
+          # ...), the layout agent tools expect when installing a skill from
+          # a zip.
+          mkdir -p pack
+          ( cd skills && zip -r -X "../pack/p6a-shader_${VERSION}_skill.zip" p6a-shader -x '*/.*' )
+          unzip -l "pack/p6a-shader_${VERSION}_skill.zip"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: skill_p6a-shader
+          path: pack/p6a-shader_${{ env.VERSION }}_skill.zip
+  release:
+    needs: [check-version, test, package, package-skill]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts/
+      - name: Collect release assets
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp "artifacts/npm_packages/partoska-p6a-shader-${VERSION}.tgz" release/
+          cp "artifacts/npm_packages/partoska-p6a-shader-browser-${VERSION}.tgz" release/
+          cp "artifacts/skill_p6a-shader/p6a-shader_${VERSION}_skill.zip" release/
+          ( cd release && sha256sum * > SHA256SUMS )
+          cat release/SHA256SUMS
+      - name: Create release
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+  # Trusted publishing: npm exchanges the workflow's OIDC token for a
+  # short-lived publish token, so no npm secret is stored here.
+  npm-publish:
+    needs: [check-version, release]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+      - name: Upgrade npm
+        run: npm install -g npm@latest
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          name: npm_packages
+          path: artifacts/
+      # On retry, skip only the versions that already reached the registry.
+      - name: Publish
+        run: |
+          set -euo pipefail
+          for name in p6a-shader p6a-shader-browser; do
+            if npm view "@partoska/${name}@${VERSION}" version >/dev/null 2>&1; then
+              echo "@partoska/${name}@${VERSION} already published, skipping"
+              continue
+            fi
+            npm publish "artifacts/partoska-${name}-${VERSION}.tgz" --provenance --access public
+          done

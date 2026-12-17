@@ -1,0 +1,9 @@
+<!doctype html>
+<!--
+  The preview frame: load it in <iframe sandbox="allow-scripts"> (no
+  allow-same-origin) and serve it with the CSP in serve.mjs. The page posts
+  {id, job} and gets back {id, ok, result | error}.
+-->
+<meta charset="utf-8" />
+<title>p6a-shader preview frame</title>
+<script type="module" crossorigin="anonymous" src="http://localhost:3099/demo/frame.mjs"></script>

@@ -1,0 +1,43 @@
+body {
+  font:
+    14px system-ui,
+    sans-serif;
+  margin: 24px;
+  background: #f6f5f2;
+  color: #222;
+}
+h1 {
+  font-size: 18px;
+}
+#grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+figure {
+  margin: 0;
+  background: #fff;
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: 0 1px 2px #0002;
+}
+figure img {
+  width: 100%;
+  display: block;
+  border-radius: 4px;
+}
+figcaption {
+  margin-top: 8px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ok {
+  color: #176b2c;
+}
+.bad {
+  color: #a3261b;
+}
+iframe {
+  display: none;
+}

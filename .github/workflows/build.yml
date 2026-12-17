@@ -1,0 +1,77 @@
+#
+# p6a-shader - Runs image scripts (shaders) on photos in a sandbox.
+# Copyright (C) 2026 Fabrika Charvat s.r.o.
+# Developed by Partoska Laboratory team, <https://lab.partoska.com>
+#
+# This source code is licensed under the MIT license found in the
+# LICENSE file in the root directory of this source tree.
+#
+
+name: Build
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-26.04
+          - ubuntu-26.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint and format
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      # Builds first, then runs both runners and the skill checks.
+      - name: Test
+        run: npm test
+      # Every example on a 48 MP photo, with no fonts registered.
+      - name: Test large photos
+        run: node --no-node-snapshot --test --test-concurrency=1 test/large/*.test.mts
+  package:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Verify versions
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          LOCK_VERSION=$(node -p "require('./package-lock.json').version")
+          LOCK_ROOT_VERSION=$(node -p "require('./package-lock.json').packages[''].version")
+          if [ "$VERSION" != "$LOCK_VERSION" ] || [ "$VERSION" != "$LOCK_ROOT_VERSION" ]; then
+            echo "::error::package.json (${VERSION}) and package-lock.json (${LOCK_VERSION}/${LOCK_ROOT_VERSION}) disagree"
+            exit 1
+          fi
+      - name: Install dependencies
+        run: npm ci
+      # Each tarball is installed into an empty project. Tests verify all
+      # exported paths, the CLI, browser-only installs and README examples.
+      - name: Test both installed packages
+        run: npm run test:package
