@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+#
+# p6a-shader - Runs image scripts (shaders) on photos in a sandbox.
+# Copyright (C) 2026 Fabrika Charvat s.r.o.
+# Developed by Partoska Laboratory team, <https://lab.partoska.com>
+#
+# This source code is licensed under the MIT license found in the
+# LICENSE file in the root directory of this source tree.
+#
 # Draws the p6a-shader logo: img/logo.svg (app-icon tile) and img/logo-mark.svg
 # (the card alone). Run from the repository root: python3 img/logo.py img
 # The PNG sizes are renders of these SVGs (sharp, from node_modules).

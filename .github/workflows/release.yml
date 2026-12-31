@@ -188,6 +188,7 @@ jobs:
           name: npm_packages
           path: artifacts/
       # On retry, skip only the versions that already reached the registry.
+      # The ./ keeps npm from reading artifacts/<file> as a GitHub repository.
       - name: Publish
         run: |
           set -euo pipefail
@@ -196,5 +197,5 @@ jobs:
               echo "@partoska/${name}@${VERSION} already published, skipping"
               continue
             fi
-            npm publish "artifacts/partoska-${name}-${VERSION}.tgz" --provenance --access public
+            npm publish "./artifacts/partoska-${name}-${VERSION}.tgz" --provenance --access public
           done

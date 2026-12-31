@@ -662,10 +662,10 @@ alongside `browser.mjs` as `THIRD_PARTY_LICENSES.txt` in the browser package.
 
 ## Contact
 
-Project website: <https://www.partoska.com>. You can contact the author(s)
-via email at ask <at> partoska.com.
+Project website: <https://www.partoska.com>. You can contact the
+author(s) via email at ask &lt;at&gt; partoska.com.
 
 ## Copyright
 
-Copyright (C) 2026 Fabrika Charvat s.r.o. All rights reserved.
+Copyright (C) 2026 Fabrika Charvat s.r.o.
 Developed by Partoska Laboratory team, &lt;<https://lab.partoska.com>&gt;

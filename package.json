@@ -1,6 +1,6 @@
 {
   "name": "@partoska/p6a-shader",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Render TypeScript and JavaScript photo effects in Node.js with a sandboxed script API, a CLI and batch processing.",
   "license": "MIT",
   "author": "Partoska Laboratory <ask@partoska.com> (https://lab.partoska.com)",

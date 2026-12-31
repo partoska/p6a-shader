@@ -38,14 +38,14 @@ import { formatReport, runCheck } from "./trial";
 
 declare const __VERSION__: string;
 
-const BANNER = String.raw`   ______           __
+const BANNER = String.raw`
+   ______           __
   / __/ /  ___ ____/ /__ ____
  _\ \/ _ \/ _ ${"`"}/ _  / -_) __/
 /___/_//_/\_,_/\_,_/\__/_/
 
-Partoska Shader (p6a-shader) v${__VERSION__}
-(C) 2026 Fabrika Charvat s.r.o., <https://github.com/partoska/p6a-shader>
-
+Partoska Shader (p6a-shader) v${__VERSION__}, <https://github.com/partoska/p6a-shader>
+Copyright (C) 2026 Fabrika Charvat s.r.o.
 Licensed under the MIT License.
 
 `;
@@ -344,7 +344,7 @@ const main = async (): Promise<void> => {
     return;
   }
   if (v.version) {
-    process.stdout.write(`${__VERSION__}\n`);
+    process.stdout.write(`p6a-shader ${__VERSION__}\n`);
     return;
   }
   if (v["list-presets"]) {

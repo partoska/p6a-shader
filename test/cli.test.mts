@@ -64,7 +64,9 @@ before(async () => {
 
 describe("p6a-shader", () => {
   test("--version and --help", () => {
-    assert.match(cli(["--version"]).stdout.toString(), /^\d+\.\d+\.\d+\n$/);
+    const version = cli(["--version"]).stdout.toString();
+    assert.match(version, /^p6a-shader \d+\.\d+\.\d+\n$/);
+    assert.equal(cli(["-V"]).stdout.toString(), version);
     const help = cli(["--help"]);
     assert.equal(help.status, 0);
     assert.match(help.stdout.toString(), /--script <file>/);
@@ -463,9 +465,12 @@ describe("p6a-shader", () => {
 
   test("--help shows the banner, then the usage", () => {
     const help = cli(["--help"]).stdout.toString();
-    assert.match(help, /^ {3}______ /);
-    assert.match(help, /\nPartoska Shader \(p6a-shader\) v\d+\.\d+\.\d+\n/);
-    assert.match(help, /\(C\) 2026 Fabrika Charvat s\.r\.o\./);
+    assert.match(help, /^\n {3}______ /);
+    assert.match(
+      help,
+      /\nPartoska Shader \(p6a-shader\) v\d+\.\d+\.\d+, <https:/,
+    );
+    assert.match(help, /\nCopyright \(C\) 2026 Fabrika Charvat s\.r\.o\.\n/);
     assert.match(
       help,
       /Licensed under the MIT License\.\n\nUsage: p6a-shader /,
